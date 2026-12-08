@@ -1,0 +1,13 @@
+node_modules/
+.next/
+.data/
+.env*
+!.env.example
+*.tsbuildinfo
+.test-build/
+
+.pages-build/
+out/
+/pages-content/*.tmp
+
+/VERSION-SNAPSHOT.json

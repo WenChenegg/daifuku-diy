@@ -1,0 +1,6 @@
+import 'server-only';
+import sanitizeHtml from 'sanitize-html';
+import {readFile} from 'node:fs/promises';
+import path from 'node:path';
+export function cleanJournalHtml(html:string){return sanitizeHtml(html,{allowedTags:['p','br','b','strong','i','em','u','s','blockquote','ul','ol','li','h2','h3','h4','a','img','div','span','hr'],allowedAttributes:{a:['href','target','rel'],img:['src','alt','loading','referrerpolicy']},allowedSchemes:['https'],transformTags:{img:(_tag,attrs)=>{const src=attrs['data-src']||attrs.src||'';let valid=false;try{const url=new URL(src);valid=url.protocol==='https:'&&url.hostname==='img.zfrontier.com'}catch{}return {tagName:'img',attribs:{src:valid?src:'',alt:attrs.alt||'zFrontier 原文圖片',loading:'lazy',referrerpolicy:'no-referrer'}}},a:(_tag,attrs)=>({tagName:'a',attribs:{href:attrs.href||'',target:'_blank',rel:'noopener noreferrer'}})},exclusiveFilter:frame=>frame.tag==='img'&&!frame.attribs.src})}
+export async function getJournalHtml(id:string,html?:string){if(html)return cleanJournalHtml(html);try{const cached=JSON.parse(await readFile(path.join(process.cwd(),'.data','zf-layout.json'),'utf8'));return typeof cached[id]==='string'?cleanJournalHtml(cached[id]):''}catch(e){if((e as NodeJS.ErrnoException).code==='ENOENT')return '';throw e}}

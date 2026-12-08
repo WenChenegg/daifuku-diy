@@ -1,0 +1,10 @@
+import {T} from '@/components/Language';
+import Link from 'next/link';
+import {notFound} from 'next/navigation';
+import {getWorks} from '@/lib/work-settings';
+import {getTranslation} from '@/lib/locale';
+import PostImage from '@/components/PostImage';
+export const dynamic='force-dynamic';
+type Props={params:Promise<{slug:string}>};
+export async function generateMetadata({params}:Props){const {slug}=await params,p=(await getWorks()).find(w=>w.id===slug&&!w.hidden&&!w.deleted&&w.catalog),t=await getTranslation();return {title:p?t(p.title):t('這裡還沒有作品。')}}
+export default async function Product({params}:Props){const {slug}=await params,p=(await getWorks()).find(w=>w.id===slug&&!w.hidden&&!w.deleted&&w.catalog),t=await getTranslation();if(!p)notFound();return <main id="main" className="container"><Link className="back-link" href="/products"><T>← 回到全部作品</T></Link><div className="product-page"><div className={'product-poster'+(p.cover?' product-photo':'')}>{p.cover?<PostImage key={p.cover} src={p.cover} alt={t(p.title)} priority className="product-detail-photo"/>:<><span className="eyebrow"><T>{p.category}</T></span><p><T>{p.title}</T></p><div className="poster-bottom"><span>DAIFUKU DIY</span><span><T>作品影像整理中</T></span></div></>}</div><div className="product-panel"><span className="eyebrow"><T>作品集</T></span><h1><T>{p.title}</T></h1><p style={{whiteSpace:'pre-wrap'}}><T>{p.summary}</T></p><div className="detail-row"><span><T>設計</T></span><span>{p.designer}</span></div><div className="detail-row"><span><T>系列狀態</T></span><span><T>{p.seriesStatus}</T></span></div><div className="detail-row"><span><T>線材／分類</T></span><span><T>{p.category}</T></span></div><div className="detail-row"><span><T>顏色／配色</T></span><span><T>{p.color}</T></span></div>{p.note&&<p className="small-note"><T>{p.note}</T></p>}{p.url?<a className="button dark" href={p.url} target="_blank" rel="noopener noreferrer"><T>查看 zFrontier 原文 ↗</T></a>:<Link className="button" href="/journal"><T>閱讀工作室更新 ↗</T></Link>}</div></div>{p.description&&<section className="section work-description"><h2><T>作品介紹</T></h2><p style={{whiteSpace:'pre-wrap'}}>{p.description}</p></section>}</main>}

@@ -1,0 +1,6 @@
+import {currentUser} from '@/lib/admin-auth';
+import {writeFile,mkdir} from 'node:fs/promises';
+import {randomUUID} from 'node:crypto';
+import path from 'node:path';
+import {mediaDir} from '@/lib/media';
+export async function POST(r:Request){const origin=r.headers.get('origin');if(!origin||new URL(origin).host!==r.headers.get('host'))return Response.json({error:'來源不符'},{status:403});const user=await currentUser();if(!user||!['admin','editor'].includes(user.role))return Response.json({error:'需要編輯權限'},{status:403});try{if(Number(r.headers.get('content-length'))>8000000)throw Error('圖片需小於 8 MB');const data=Buffer.from(await r.arrayBuffer());if(data.length>8000000)throw Error('圖片需小於 8 MB');const ext=data.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]))?'png':data[0]===255&&data[1]===216&&data[2]===255?'jpg':data.subarray(0,4).toString()==='RIFF'&&data.subarray(8,12).toString()==='WEBP'?'webp':'';if(!ext)throw Error('請上傳 JPG、PNG 或 WebP 圖片');await mkdir(mediaDir,{recursive:true});const id=randomUUID()+'.'+ext;await writeFile(/*turbopackIgnore: true*/ path.join(mediaDir,id),data);return Response.json({src:'/api/media/'+id})}catch(e){return Response.json({error:e instanceof Error?e.message:'上傳失敗'},{status:400})}}

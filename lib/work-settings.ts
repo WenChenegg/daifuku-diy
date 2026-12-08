@@ -1,0 +1,14 @@
+import 'server-only';
+import {readTrash} from './trash';
+import {readFile,writeFile,mkdir,rename} from 'node:fs/promises';
+import path from 'node:path';
+import {randomUUID} from 'node:crypto';
+import {getContent} from './content';
+import {products} from '@/data/products';
+export type Work={id:string;title:string;category:string;color:string;cover:string;url:string;hidden:boolean;order:number;deleted?:boolean;featured?:boolean;catalog?:boolean;sourcePostId?:string;english?:string;summary?:string;description?:string;designer?:string;seriesStatus?:string;note?:string};
+const file=path.join(process.cwd(),'.data','work-settings.json');
+async function read():Promise<Record<string,Partial<Work>>>{try{return JSON.parse(await readFile(file,'utf8'))}catch(e){if((e as NodeJS.ErrnoException).code==='ENOENT')return {};throw e}}
+export async function getWorks(){const {posts}=await getContent(true);const saved=await read(),trash=await readTrash();const records=posts.map((p,i)=>({id:p.id,sourcePostId:p.id,sourceTitle:p.title,source:p,title:p.title,category:'待整理',color:'未分類',cover:p.images[0]||'',url:p.url,hidden:false,catalog:false,featured:false,order:i+4,english:'',summary:p.text.slice(0,280),description:p.text.slice(0,20000),designer:'Daifuku diy',seriesStatus:'製作紀錄',note:'商品資訊以工作室最新公告為準。',...(saved[p.id]||{}),images:p.images,text:p.text}));const collections=products.map((p,i)=>({id:p.slug,sourcePostId:saved[p.slug]?.sourcePostId||'',title:p.name,category:p.category,color:'系列作品',cover:'',url:'',hidden:false,catalog:true,featured:true,order:i,english:p.english,summary:p.summary,description:'',designer:'Daifuku diy',seriesStatus:'資料整理中',note:'商品資訊以工作室最新公告為準。',...(saved[p.slug]||{}),images:posts.filter(post=>p.postIds.includes(post.id)).flatMap(post=>post.images),text:''}));const known=new Set([...collections,...records].map(w=>w.id));const custom=Object.values(saved).filter(w=>w.id&&!known.has(w.id)&&/^work-[a-f0-9-]{36}$/.test(w.id)).map(w=>({id:w.id!,title:w.title||'新作品',category:w.category||'待整理',color:w.color||'未分類',cover:w.cover||'',url:w.url||'',hidden:w.hidden||false,catalog:w.catalog??true,featured:w.featured||false,order:w.order||0,english:w.english||'',summary:w.summary||'',description:w.description||'',designer:w.designer||'Daifuku diy',seriesStatus:w.seriesStatus||'資料整理中',note:w.note||'',sourcePostId:w.sourcePostId||'',images:[] as string[],text:''}));return [...collections,...records,...custom].map(w=>{const source=posts.find(p=>p.id===w.sourcePostId);return {...w,deleted:!!trash['work:'+w.id],sourceTitle:source?.title||'',images:source?.images||w.images,text:source?.text||w.text}}).sort((a,b)=>a.order-b.order)}
+export async function saveWork(w:Work){const data=await read();data[w.id]=w;await mkdir(path.dirname(file),{recursive:true});const temp=file+randomUUID();await writeFile(temp,JSON.stringify(data,null,2));await rename(temp,file)}
+
+

@@ -1,0 +1,10 @@
+{
+  "compilerOptions": {
+    "target": "ES2022", "module": "Node16", "moduleResolution": "Node16",
+    "outDir": ".test-build", "rootDir": ".", "strict": true,
+    "esModuleInterop": true, "skipLibCheck": true, "resolveJsonModule": true,
+    "types": ["node"]
+  },
+  "include": ["tests/**/*.ts", "lib/zfrontier/normalize.ts", "lib/zfrontier/core.ts", "lib/zfrontier/auth.ts", "lib/zfrontier/adapter.ts", "lib/zfrontier/store.ts", "lib/zfrontier/public-browser.ts", "lib/zfrontier/pages-feed.ts", "lib/journal-format.ts"],
+  "exclude": ["node_modules", ".next", ".test-build"]
+}

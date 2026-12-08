@@ -1,0 +1,3 @@
+'use client';
+import {useState} from 'react';
+export default function TrashButton({kind,id,name,onDone}:{kind:string;id:string;name:string;onDone?:()=>void}){const [busy,setBusy]=useState(false),[message,setMessage]=useState('');return <div><button type="button" className="button" disabled={busy} onClick={async()=>{if(!confirm('將「'+name+'」移到回收桶？之後可還原。移入回收桶的後台帳號會停用。'))return;setBusy(true);try{const r=await fetch('/api/trash',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind,id,action:'delete'})}),b=await r.json();if(!r.ok)throw Error(b.error);if(onDone)onDone();else location.reload()}catch(e){setMessage(e instanceof Error?e.message:'操作失敗')}finally{setBusy(false)}}}>{busy?'處理中…':'刪除／移到回收桶'}</button><p role="status">{message}</p></div>}
